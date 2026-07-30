@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的导航</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f6f8;
+            color: #333;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .btn-add {
+            padding: 8px 16px;
+            background: #1890ff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-add:hover { background: #40a9ff; }
+        .category { margin-bottom: 28px; }
+        .category-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #555;
+            padding-left: 4px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+        }
+        .site-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .site-icon {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 8px;
+            border-radius: 6px;
+            background: #e8f3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #1890ff;
+            font-size: 14px;
+        }
+        .site-name {
+            font-size: 13px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .btn-delete {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ff4d4f;
+            color: #fff;
+            border: none;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+            line-height: 18px;
+            padding: 0;
+        }
+        .site-card:hover .btn-delete { display: block; }
+
+        /* 弹窗稳定顶部居中 */
+        .modal-mask {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.4);
+            z-index: 9999;
+        }
+        .modal-mask.show { display: block; }
+        .modal {
+            background: #fff;
+            border-radius: 10px;
+            padding: 24px;
+            width: calc(100% - 30px);
+            max-width: 360px;
+            position: absolute;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal h3 { margin-bottom: 16px; font-size: 16px; }
+        .form-item { margin-bottom: 14px; }
+        .form-item label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: #666;
+        }
+        .form-item input, .form-item select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .modal-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .btn-cancel, .btn-confirm {
+            padding: 7px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-cancel { background: #f0f0f0; }
+        .btn-confirm { background: #1890ff; color: #fff; }
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            .grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+            .site-card { padding: 10px 4px; }
+            .site-name { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>我的导航</h1>
+            <button class="btn-add" onclick="openModal()">+ 添加网址</button>
+        </div>
+        <div id="nav-content"></div>
+    </div>
+    <!-- 添加弹窗 -->
+    <div class="modal-mask" id="modal">
+        <div class="modal">
+            <h3>添加网址</h3>
+            <div class="form-item">
+                <label>分类</label>
+                <select id="input-category">
+                    <option value="常用网站">常用网站</option>
+                    <option value="视频娱乐">视频娱乐</option>
+                    <option value="新闻资讯">新闻资讯</option>
+                    <option value="购物">购物</option>
+                    <option value="工具查询">工具查询</option>
+                </select>
+            </div>
+            <div class="form-item">
+                <label>网站名称</label>
+                <input type="text" id="input-name" placeholder="例如：百度">
+            </div>
+            <div class="form-item">
+                <label>网址</label>
+                <input type="text" id="input-url" placeholder="https://www.baidu.com">
+            </div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-confirm" onclick="addSite()">确认添加</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // 预设网站，抖音使用你提供的移动端推荐链接
+        const defaultSites = [
+            { category: '常用网站', name: '百度', url: 'https://www.baidu.com' },
+            { category: '视频娱乐', name: '抖音', url: 'https://www.douyin.com/?is_from_mobile_home=1&recommend=1' },
+            { category: '工具查询', name: '必应', url: 'https://cn.bing.com' },
+            { category: '工具查询', name: '豆包', url: 'https://www.doubao.com' }
+        ];
+        // 加载数据
+        function loadSites() {
+            const data = localStorage.getItem('myNavSites');
+            return data ? JSON.parse(data) : defaultSites;
+        }
+        // 保存数据增加异常捕获
+        function saveSites(sites) {
+            try{
+                localStorage.setItem('myNavSites', JSON.stringify(sites));
+            }catch(e){
+                alert('当前托管环境无法保存新增网址，本地浏览器打开可正常使用');
+            }
+        }
+        // 渲染页面
+        function render() {
+            const sites = loadSites();
+            const groups = {};
+            sites.forEach(site => {
+                if (!groups[site.category]) groups[site.category] = [];
+                groups[site.category].push(site);
+            });
+            const container = document.getElementById('nav-content');
+            container.innerHTML = '';
+            Object.keys(groups).forEach(category => {
+                const catDiv = document.createElement('div');
+                catDiv.className = 'category';
+                const title = document.createElement('div');
+                title.className = 'category-title';
+                title.textContent = category;
+                catDiv.appendChild(title);
+                const grid = document.createElement('div');
+                grid.className = 'grid';
+                groups[category].forEach((site, index) => {
+                    const card = document.createElement('a');
+                    card.className = 'site-card';
+                    card.href = site.url;
+                    card.target = '_blank';
+                    const icon = document.createElement('div');
+                    icon.className = 'site-icon';
+                    icon.textContent = site.name.charAt(0);
+                    card.appendChild(icon);
+                    const name = document.createElement('div');
+                    name.className = 'site-name';
+                    name.textContent = site.name;
+                    card.appendChild(name);
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'btn-delete';
+                    delBtn.textContent = '×';
+                    delBtn.onclick = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        deleteSite(category, index);
+                    };
+                    card.appendChild(delBtn);
+                    grid.appendChild(card);
+                });
+                catDiv.appendChild(grid);
+                container.appendChild(catDiv);
+            });
+        }
+        // 添加网址
+        function addSite() {
+            const category = document.getElementById('input-category').value.trim();
+            const name = document.getElementById('input-name').value.trim();
+            let url = document.getElementById('input-url').value.trim();
+            if (!name || !url) {
+                alert('请填写完整信息');
+                return;
+            }
+            if (!url.startsWith('http')) url = 'https://' + url;
+            const sites = loadSites();
+            sites.push({ category, name, url });
+            saveSites(sites);
+            render();
+            closeModal();
+        }
+        // 删除网址
+        function deleteSite(category, index) {
+            if (!confirm('确定删除这个网址吗？')) return;
+            const sites = loadSites();
+            let count = 0;
+            for (let i = 0; i < sites.length; i++) {
+                if (sites[i].category === category) {
+                    if (count === index) {
+                        sites.splice(i, 1);
+                        break;
+                    }
+                    count++;
+                }
+            }
+            saveSites(sites);
+            render();
+        }
+        function openModal() {
+            document.getElementById('modal').classList.add('show');
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-url').value = '';
+        }
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+        // 点击遮罩关闭弹窗
+        document.getElementById('modal').addEventListener('click', function(e){
+            if(e.target === this) closeModal();
+        })
+        // 初始化
+        render();
+    </script>
+</body>
+</html>
